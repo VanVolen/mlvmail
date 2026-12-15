@@ -1,0 +1,257 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * MLV Mail design tokens. Values are space-separated RGB channels so Tailwind
+ * can apply opacity. Change the palette here only.
+ */
+@layer base {
+  :root {
+    --bg: 243 242 244;
+    --surface: 255 255 255;
+    --sidebar: 240 242 245;
+    --raised: 255 255 255;
+    --hover: 232 235 239;
+    --selected: 247 222 227;
+    --unread: 252 245 246;
+    --fg: 32 36 43;
+    --muted: 105 114 126;
+    --subtle: 150 158 168;
+    --border: 226 230 235;
+    --accent: 165 44 56;
+    --accent-hover: 142 36 48;
+    --accent-soft: 249 233 235;
+    --accent-fg: 255 255 255;
+    --success: 34 128 84;
+    --warning: 176 112 16;
+    --danger: 190 40 40;
+    color-scheme: light;
+  }
+
+  .dark {
+    --bg: 20 23 27;
+    --surface: 28 32 37;
+    --sidebar: 23 26 31;
+    --raised: 36 41 47;
+    --hover: 40 45 52;
+    --selected: 70 36 43;
+    --unread: 40 32 37;
+    --fg: 236 238 241;
+    --muted: 154 163 173;
+    --subtle: 110 118 128;
+    --border: 48 54 61;
+    --accent: 196 71 83;
+    --accent-hover: 214 92 104;
+    --accent-soft: 62 34 39;
+    --accent-fg: 255 255 255;
+    --success: 74 186 128;
+    --warning: 222 164 64;
+    --danger: 236 98 98;
+    color-scheme: dark;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-bg font-sans text-base text-fg antialiased;
+    overflow: hidden;
+    user-select: none;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  input,
+  textarea,
+  [contenteditable="true"],
+  .selectable {
+    user-select: text;
+  }
+
+  :focus-visible {
+    outline: 2px solid rgb(var(--accent) / 0.6);
+    outline-offset: 1px;
+  }
+
+  ::selection {
+    background: rgb(var(--accent) / 0.2);
+  }
+
+  /* Thin, unobtrusive scrollbars */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(var(--subtle) / 0.45) transparent;
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgb(var(--subtle) / 0.35);
+    border-radius: 999px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: rgb(var(--subtle) / 0.6);
+  }
+}
+
+@layer components {
+  .skeleton {
+    @apply relative overflow-hidden rounded bg-hover;
+  }
+  .skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, rgb(var(--surface) / 0.6), transparent);
+    animation: shimmer 1.4s infinite;
+  }
+
+  /* TipTap editor content */
+  .composer-content {
+    @apply min-h-[240px] px-5 py-4 text-base leading-relaxed outline-none;
+  }
+  .composer-content p {
+    margin: 0 0 0.6em;
+  }
+  .composer-content ul {
+    @apply list-disc pl-6;
+  }
+  .composer-content ol {
+    @apply list-decimal pl-6;
+  }
+  .composer-content a {
+    @apply text-accent underline;
+  }
+  /* Signature block: shown as-is, framed lightly on hover/selection. */
+  .composer-content .mlv-signature {
+    @apply -mx-2 cursor-default rounded-md px-2 py-1 transition-shadow;
+  }
+  .composer-content .mlv-signature:hover {
+    box-shadow: 0 0 0 1px rgb(var(--border, 0 0 0) / 1);
+  }
+  .composer-content .mlv-signature.ProseMirror-selectednode {
+    @apply ring-2 ring-accent/30;
+  }
+  .composer-content .mlv-signature p {
+    margin: 0 0 0.35em;
+  }
+  .composer-content blockquote {
+    @apply my-2 border-l-2 border-border pl-3 text-muted;
+  }
+  .composer-content table {
+    @apply my-2 border-collapse;
+  }
+  .composer-content td,
+  .composer-content th {
+    @apply min-w-[60px] border border-border px-2 py-1 align-top;
+  }
+  .composer-content img {
+    max-width: 100%;
+    display: inline-block;
+  }
+  .composer-content p.is-editor-empty:first-child::before {
+    content: attr(data-placeholder);
+    @apply pointer-events-none float-left h-0 text-subtle;
+  }
+}
+
+/* ---------- Brand: sidebar backdrop and logo animation ---------- */
+
+.mlv-sidebar-bg {
+  background-color: #3a1820;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 250 260' preserveAspectRatio='none'%3E%3Cpath d='M0 120 C40 90 70 60 110 85 C150 110 175 70 215 80 C235 85 245 95 250 100 V260 H0Z' fill='%23743039' fill-opacity='.55'/%3E%3Cpath d='M0 170 C50 140 90 150 130 165 C170 180 200 150 250 160 V260 H0Z' fill='%23592530' fill-opacity='.8'/%3E%3Cpath d='M0 215 C60 195 120 225 170 210 C205 200 230 205 250 212 V260 H0Z' fill='%23431c24'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, #34161d 0%, #3d1a22 45%, #4a1f28 100%);
+  background-repeat: no-repeat;
+  background-size: 100% 300px, 100% 100%;
+  background-position: bottom, top;
+}
+.dark .mlv-sidebar-bg {
+  background-color: #241016;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 250 260' preserveAspectRatio='none'%3E%3Cpath d='M0 120 C40 90 70 60 110 85 C150 110 175 70 215 80 C235 85 245 95 250 100 V260 H0Z' fill='%235a2530' fill-opacity='.5'/%3E%3Cpath d='M0 170 C50 140 90 150 130 165 C170 180 200 150 250 160 V260 H0Z' fill='%23421c24' fill-opacity='.8'/%3E%3Cpath d='M0 215 C60 195 120 225 170 210 C205 200 230 205 250 212 V260 H0Z' fill='%23301419'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, #1f0e13 0%, #26111a 50%, #2f141c 100%);
+}
+
+/* Soft waves behind the reading pane, as in the design reference. */
+.mlv-pane-waves {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 300' preserveAspectRatio='none'%3E%3Cpath d='M0 260 C200 230 380 300 600 220 C780 155 900 120 1000 60 V300 H0Z' fill='%23000' fill-opacity='.025'/%3E%3Cpath d='M0 290 C250 250 450 280 650 250 C820 225 930 190 1000 150 V300 H0Z' fill='%23000' fill-opacity='.03'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-size: 100% 280px;
+  background-position: bottom;
+}
+.dark .mlv-pane-waves {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 300' preserveAspectRatio='none'%3E%3Cpath d='M0 260 C200 230 380 300 600 220 C780 155 900 120 1000 60 V300 H0Z' fill='%23fff' fill-opacity='.02'/%3E%3Cpath d='M0 290 C250 250 450 280 650 250 C820 225 930 190 1000 150 V300 H0Z' fill='%23fff' fill-opacity='.025'/%3E%3C/svg%3E");
+}
+
+@keyframes mlv-piece-in {
+  0% {
+    opacity: 0;
+    transform: translateY(26px) scale(0.86);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes mlv-glow {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 0 rgba(224, 67, 79, 0));
+  }
+  50% {
+    filter: drop-shadow(0 0 18px rgba(224, 67, 79, 0.55));
+  }
+}
+.mlv-logo-anim {
+  animation: mlv-glow 900ms ease-out 450ms both;
+}
+.mlv-logo-anim path {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mlv-piece-in 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.mlv-logo-anim path:nth-child(1) {
+  animation-delay: 0ms;
+}
+.mlv-logo-anim path:nth-child(2) {
+  animation-delay: 110ms;
+}
+.mlv-logo-anim path:nth-child(3) {
+  animation-delay: 230ms;
+}
+.mlv-logo-anim path:nth-child(4) {
+  animation-delay: 340ms;
+}
+@keyframes mlv-fade {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.mlv-wordmark-anim {
+  animation: mlv-fade 400ms ease-out 450ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

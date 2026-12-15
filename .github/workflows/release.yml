@@ -1,0 +1,75 @@
+# Builds, signs and publishes an MLV Mail release when a version tag is pushed
+# (for example `v1.1.0`, created by `npm run release -- 1.1.0`).
+#
+# The release contains the NSIS installer, its updater signature and
+# latest.json. Installed apps read
+#   https://github.com/VanVolen/mlvmail/releases/latest/download/latest.json
+# and only install updates signed with the private key stored in the
+# TAURI_SIGNING_PRIVATE_KEY repository secret.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check version matches tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          conf=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          if [ "$tag" != "$conf" ]; then
+            echo "::error::Tag v$tag does not match tauri.conf.json version $conf"
+            exit 1
+          fi
+
+      - name: Tests
+        run: |
+          npm test
+          cargo test --manifest-path src-tauri/Cargo.toml
+
+      - name: Build and publish release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: MLV Mail ${{ github.ref_name }}
+          releaseBody: |
+            Install: download `MLV.Mail_*_x64-setup.exe` below and run it.
+            Already installed? MLV Mail updates itself (Settings → Updates & about → Check for updates).
+          releaseDraft: false
+          prerelease: false
+          includeUpdaterJson: true
+          updaterJsonPreferNsis: true
+          args: --bundles nsis
