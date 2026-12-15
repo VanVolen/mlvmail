@@ -1,0 +1,13 @@
+# Keep every text file LF on every machine (including the Windows release
+# runner, which defaults to core.autocrlf=true). The database migrations are
+# checksummed byte-for-byte, so a CRLF checkout would make an installed build
+# refuse to open a database created by a build from an LF checkout.
+* text=auto eol=lf
+*.sql text eol=lf
+
+*.png binary
+*.ico binary
+*.icns binary
+*.wav binary
+*.woff binary
+*.woff2 binary
