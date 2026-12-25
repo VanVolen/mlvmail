@@ -1,6 +1,6 @@
 [package]
 name = "mlv-mail"
-version = "1.1.1"
+version = "1.2.0"
 description = "MLV Mail — desktop email client for Studio MLV"
 authors = ["Studio MLV"]
 edition = "2021"
