@@ -22,6 +22,7 @@ export function useBackendEvents() {
       pending = window.setTimeout(() => {
         pending = null;
         void qc.invalidateQueries({ queryKey: ["messages"] });
+        void qc.invalidateQueries({ queryKey: ["chats"] });
         void qc.invalidateQueries({ queryKey: ["folders"] });
         void qc.invalidateQueries({ queryKey: ["thread"] });
       }, 250);

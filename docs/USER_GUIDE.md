@@ -14,6 +14,32 @@ Closing the window keeps MLV Mail running in the tray so new-mail
 notifications continue. Use the tray icon → **Quit MLV Mail** to exit
 completely (or change this in Settings → General).
 
+## Chat view
+
+The two small icons above the Inbox switch between the **classic** message
+list and **chat view** (also in Settings → General → Inbox view). Chat view
+shows one row per person, with everything you wrote to each other in one
+history, whichever folder it is in. Drafts, Trash and Spam are left out. Other
+folders and search results always use the classic list.
+
+- **Mail you send to several people** is in the chat of each of them. Under the
+  message you see who else got it: *Also to*, *Cc* and *Bcc*. Click a name to go
+  to that person's chat.
+- **Mail you receive** is in the chat of the person who sent it, with the other
+  recipients listed and a note when you were only in Cc or not listed at all.
+- Bubbles show the text without signatures and quoted history (**•••** means
+  something is hidden). Double-click a bubble, or point at it and press the
+  envelope, to **open the full mail** as in classic view; **Back to chat** or Esc
+  returns.
+- **Write a message** at the bottom: **Enter** sends, Shift+Enter starts a new
+  line. It answers the newest mail, or another one if you press its reply arrow.
+  The line above the box always shows the subject and who will receive it. A
+  reply goes **only to that person** unless you press **Reply to all**. People
+  who were in Bcc are never added. **New subject** starts a separate mail.
+- Quick replies include your reply signature but not the quoted original. Use ⤢
+  to continue in the full editor.
+- Opening a chat marks its messages as read.
+
 ## New-mail notifications
 
 New mail appears as a red popup in the bottom-right corner of the screen. It

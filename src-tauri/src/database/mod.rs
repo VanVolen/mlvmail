@@ -3,6 +3,7 @@
 //! restored from a JSON backup that never contains secrets).
 
 pub mod accounts;
+pub mod chats;
 pub mod contacts;
 pub mod folders;
 pub mod messages;

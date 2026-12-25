@@ -25,6 +25,8 @@ export interface SearchState {
 interface UiState {
   view: MailView;
   selectedId: number | null;
+  /** Chat view: address of the person whose chat is open ("" = unknown sender). */
+  chatPeer: string | null;
   checkedIds: Set<number>;
   filter: "all" | "unread" | "flagged" | "attachments";
   sort: "date_desc" | "date_asc" | "from" | "subject";
@@ -39,6 +41,7 @@ interface UiState {
 
   setView: (v: MailView) => void;
   select: (id: number | null) => void;
+  openChat: (peer: string | null) => void;
   toggleChecked: (id: number) => void;
   setChecked: (ids: number[]) => void;
   clearChecked: () => void;
@@ -60,6 +63,7 @@ interface UiState {
 export const useUi = create<UiState>((set) => ({
   view: { kind: "unified" },
   selectedId: null,
+  chatPeer: null,
   checkedIds: new Set(),
   filter: "all",
   sort: "date_desc",
@@ -72,8 +76,9 @@ export const useUi = create<UiState>((set) => ({
   statuses: {},
   downloads: {},
 
-  setView: (view) => set({ view, selectedId: null, checkedIds: new Set(), search: null, searchText: "", fullscreenMessage: false }),
+  setView: (view) => set({ view, selectedId: null, chatPeer: null, checkedIds: new Set(), search: null, searchText: "", fullscreenMessage: false }),
   select: (selectedId) => set({ selectedId }),
+  openChat: (peer) => set({ chatPeer: peer?.toLowerCase() ?? null, selectedId: null, fullscreenMessage: false }),
   toggleChecked: (id) =>
     set((s) => {
       const next = new Set(s.checkedIds);

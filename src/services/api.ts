@@ -7,6 +7,9 @@ import type {
   AddressSuggestion,
   AppInfo,
   AppSettings,
+  ChatBody,
+  ChatMessagePage,
+  ChatPage,
   ComposeRequest,
   ConnectionTest,
   Contact,
@@ -71,6 +74,13 @@ export const api = {
   getMessage: (id: number, loadRemote = false, opId: string | null = null) =>
     call<MessageDetail>("get_message", { id, loadRemote, opId }),
   getThread: (id: number) => call<MessageSummary[]>("get_thread", { id }),
+  listChats: (query: { accountId: string | null; text: string; unread: boolean; offset: number; limit: number }) =>
+    call<ChatPage>("list_chats", { query }),
+  listChatMessages: (peer: string, accountId: string | null, offset: number, limit: number) =>
+    call<ChatMessagePage>("list_chat_messages", { peer, accountId, offset, limit }),
+  unreadInChat: (peer: string, accountId: string | null) =>
+    call<MessageSummary[]>("unread_in_chat", { peer, accountId }),
+  getChatBody: (id: number) => call<ChatBody>("get_chat_body", { id }),
   setFlag: (ids: number[], flag: "seen" | "flagged" | "answered", value: boolean) =>
     call<void>("set_message_flag", { ids, flag, value }),
   moveMessages: (ids: number[], targetFolderId: number) => call<void>("move_messages", { ids, targetFolderId }),

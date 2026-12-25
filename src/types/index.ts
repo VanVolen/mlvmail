@@ -91,6 +91,41 @@ export interface MessagePage {
   total: number;
 }
 
+/** All mail with one person. `peer` is their lower-case address ("" = unknown sender). */
+export interface Chat {
+  peer: string;
+  name: string | null;
+  total: number;
+  unread: number;
+  lastOutgoing: boolean;
+  last: MessageSummary;
+}
+
+export interface ChatPage {
+  items: Chat[];
+  hasMore: boolean;
+}
+
+export interface ChatMessage extends MessageSummary {
+  /** Known only for our own sent mail; null when not read from the server yet. */
+  bccJson: string | null;
+  outgoing: boolean;
+}
+
+export interface ChatMessagePage {
+  /** Newest first. */
+  items: ChatMessage[];
+  hasMore: boolean;
+}
+
+export interface ChatBody {
+  text: string;
+  /** Quoted history or a signature was left out. */
+  trimmed: boolean;
+  replyTo: EmailAddress[];
+  attachments: AttachmentInfo[];
+}
+
 export interface AttachmentInfo {
   index: number;
   filename: string;
@@ -190,6 +225,7 @@ export interface AppSettings {
     listWidth: number;
     readingPane: "right" | "hidden";
     density: "comfortable" | "compact";
+    mailView: "classic" | "chat";
   };
   updateChannel: string;
 }
@@ -237,6 +273,7 @@ export interface SendResult {
   error: string | null;
   sentCopy: string | null;
   sentCopyError: string | null;
+  messageId: string | null;
 }
 
 export interface Recipient {

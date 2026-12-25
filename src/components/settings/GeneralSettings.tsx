@@ -41,6 +41,16 @@ export function GeneralSettings() {
             <option value="dark">Dark</option>
           </Select>
         </Row>
+        <Row label="Inbox view" description="Chat groups your mail by person, sent and received together.">
+          <Select
+            value={s.layout.mailView}
+            onChange={(e) => set((x) => ({ ...x, layout: { ...x.layout, mailView: e.target.value as "classic" | "chat" } }))}
+            className="w-40"
+          >
+            <option value="classic">Classic list</option>
+            <option value="chat">Chat</option>
+          </Select>
+        </Row>
         <Row label="Message list density">
           <Select
             value={s.layout.density}

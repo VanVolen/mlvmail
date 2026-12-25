@@ -14,7 +14,7 @@ import { FileBadge } from "@/components/attachments/AttachmentList";
 import { EmailFrame } from "@/components/messages/EmailFrame";
 import { EditorToolbar, MailEditor, useMailEditor } from "./RichEditor";
 import { RecipientField } from "./RecipientField";
-import { toRequest } from "./composeHelpers";
+import { mentionsAttachment, toRequest } from "./composeHelpers";
 import type { Signature } from "@/types";
 
 const LOCAL_SAVE_MS = 2500;
@@ -113,7 +113,7 @@ function ComposerWindow() {
       const ok = await confirmDialog({ title: "Send without a subject?", confirmLabel: "Send anyway" });
       if (!ok) return;
     }
-    if (/attach|prilo[gž]|priklju/i.test(text) && !d.attachments.length) {
+    if (mentionsAttachment(text) && !d.attachments.length) {
       const ok = await confirmDialog({
         title: "No attachment",
         message: "Your message mentions an attachment, but nothing is attached.",

@@ -109,11 +109,13 @@ pub struct LayoutSettings {
     pub list_width: u32,
     pub reading_pane: String,
     pub density: String,
+    /// How the Inbox is shown: "classic" (message list) or "chat" (grouped by person).
+    pub mail_view: String,
 }
 
 impl Default for LayoutSettings {
     fn default() -> Self {
-        Self { sidebar_width: 248, list_width: 390, reading_pane: "right".into(), density: "comfortable".into() }
+        Self { sidebar_width: 248, list_width: 390, reading_pane: "right".into(), density: "comfortable".into(), mail_view: "classic".into() }
     }
 }
 
@@ -216,5 +218,7 @@ mod tests {
         assert_eq!(s.theme, "dark");
         assert!(s.close_to_tray);
         assert_eq!(s.notifications.catch_up_threshold, 5);
+        let s: AppSettings = serde_json::from_str(r#"{"layout":{"density":"compact"}}"#).unwrap();
+        assert_eq!((s.layout.density.as_str(), s.layout.mail_view.as_str()), ("compact", "classic"));
     }
 }

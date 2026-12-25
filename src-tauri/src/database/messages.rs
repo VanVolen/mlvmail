@@ -33,7 +33,7 @@ pub struct MessageSummary {
     pub body_cached: bool,
 }
 
-const SUMMARY_COLUMNS: &str = "id, account_id, folder_id, uidvalidity, uid, message_id, in_reply_to, references_ids,
+pub(super) const SUMMARY_COLUMNS: &str = "id, account_id, folder_id, uidvalidity, uid, message_id, in_reply_to, references_ids,
     thread_id, subject, from_name, from_email, to_json, cc_json, date, size, preview, seen, flagged, answered,
     draft, has_attachments, attachment_names, body_cached";
 
@@ -51,6 +51,7 @@ pub struct NewMessage {
     pub from_email: Option<String>,
     pub to_json: String,
     pub cc_json: String,
+    pub bcc_json: String,
     pub date: i64,
     pub size: i64,
     pub preview: String,
@@ -101,9 +102,9 @@ pub async fn insert_many(db: &Db, items: &[NewMessage]) -> AppResult<()> {
 
         sqlx::query(
             "INSERT INTO messages (account_id, folder_id, uidvalidity, uid, message_id, in_reply_to, references_ids,
-                thread_id, subject, from_name, from_email, to_json, cc_json, date, size, preview, seen, flagged,
+                thread_id, subject, from_name, from_email, to_json, cc_json, bcc_json, date, size, preview, seen, flagged,
                 answered, draft, has_attachments, attachment_names)
-             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
              ON CONFLICT(folder_id, uidvalidity, uid) DO UPDATE SET
                 seen = excluded.seen, flagged = excluded.flagged, answered = excluded.answered, draft = excluded.draft",
         )
@@ -120,6 +121,7 @@ pub async fn insert_many(db: &Db, items: &[NewMessage]) -> AppResult<()> {
         .bind(&m.from_email)
         .bind(&m.to_json)
         .bind(&m.cc_json)
+        .bind(&m.bcc_json)
         .bind(m.date)
         .bind(m.size)
         .bind(&m.preview)
@@ -142,6 +144,33 @@ pub async fn local_uids(db: &Db, folder_id: i64, uidvalidity: i64) -> AppResult<
         .bind(uidvalidity)
         .fetch_all(db)
         .await?)
+}
+
+/// Messages cached before Bcc was recorded (newest first).
+pub async fn uids_without_bcc(db: &Db, folder_id: i64, uidvalidity: i64, limit: i64) -> AppResult<Vec<i64>> {
+    Ok(sqlx::query_scalar(
+        "SELECT uid FROM messages WHERE folder_id = ? AND uidvalidity = ? AND bcc_json IS NULL ORDER BY uid DESC LIMIT ?",
+    )
+    .bind(folder_id)
+    .bind(uidvalidity)
+    .bind(limit)
+    .fetch_all(db)
+    .await?)
+}
+
+pub async fn set_bcc(db: &Db, folder_id: i64, uidvalidity: i64, items: &[(i64, String)]) -> AppResult<()> {
+    let mut tx = db.begin().await?;
+    for (uid, json) in items {
+        sqlx::query("UPDATE messages SET bcc_json = ? WHERE folder_id = ? AND uidvalidity = ? AND uid = ?")
+            .bind(json)
+            .bind(folder_id)
+            .bind(uidvalidity)
+            .bind(uid)
+            .execute(&mut *tx)
+            .await?;
+    }
+    tx.commit().await?;
+    Ok(())
 }
 
 pub async fn delete_uids(db: &Db, folder_id: i64, uids: &[i64]) -> AppResult<()> {
@@ -357,7 +386,7 @@ pub struct SearchQuery {
     pub text_pass: Option<String>,
 }
 
-fn like(s: &str) -> String {
+pub(super) fn like(s: &str) -> String {
     let escaped = s.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_");
     format!("%{escaped}%")
 }

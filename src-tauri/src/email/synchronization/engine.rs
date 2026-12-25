@@ -201,6 +201,15 @@ pub async fn sync_folder(
         watermark = Some(info.uidnext.unwrap_or(0));
     }
 
+    // Sent mail cached by a version that did not record Bcc yet.
+    if same_validity && folder.role.as_deref() == Some("sent") {
+        match backfill_bcc(db, ops, folder.id, uidvalidity).await {
+            Ok(done) => changed |= done,
+            Err(e) if e.is_connection_error() => return Err(e),
+            Err(e) => tracing::warn!(folder = %folder.name, error = %e, "could not read Bcc of older sent mail"),
+        }
+    }
+
     // Fast path: nothing changed according to CONDSTORE.
     if same_validity
         && caps.condstore
@@ -339,6 +348,32 @@ pub async fn sync_folder(
     Ok(FolderOutcome { changed, new_for_notification })
 }
 
+/// Reads Bcc for already cached sent messages, a bounded number per pass.
+/// The folder must be selected. Returns whether anything was updated.
+async fn backfill_bcc(db: &crate::database::Db, ops: &mut OpsGuard, folder_id: i64, uidvalidity: i64) -> AppResult<bool> {
+    const PER_PASS: i64 = 1000;
+    let uids = messages::uids_without_bcc(db, folder_id, uidvalidity, PER_PASS).await?;
+    for chunk in uids.chunks(200) {
+        let set = chunk.iter().map(i64::to_string).collect::<Vec<_>>().join(",");
+        let r = with_timeout(async {
+            ops.session().uid_fetch(&set, "(UID BODY.PEEK[HEADER.FIELDS (BCC)])").await?.try_collect::<Vec<_>>().await
+        })
+        .await;
+        let fetches = ops.check(r)?;
+        // Messages the server did not return count as "no Bcc" so they are not asked for again.
+        let mut found: std::collections::HashMap<i64, String> = chunk.iter().map(|u| (*u, "[]".to_string())).collect();
+        for f in &fetches {
+            let (Some(uid), Some(header)) = (f.uid, f.header()) else { continue };
+            let bcc = mime::parse_summary(header, None).bcc;
+            if !bcc.is_empty() {
+                found.insert(i64::from(uid), serde_json::to_string(&bcc)?);
+            }
+        }
+        messages::set_bcc(db, folder_id, uidvalidity, &found.into_iter().collect::<Vec<_>>()).await?;
+    }
+    Ok(!uids.is_empty())
+}
+
 fn flags_of(f: &async_imap::types::Fetch) -> Flags {
     use async_imap::types::Flag;
     let mut out = Flags::default();
@@ -427,6 +462,7 @@ pub async fn fetch_headers_on(
             from_email: info.from.map(|a| a.email),
             to_json: serde_json::to_string(&info.to).unwrap_or_else(|_| "[]".into()),
             cc_json: serde_json::to_string(&info.cc).unwrap_or_else(|_| "[]".into()),
+            bcc_json: serde_json::to_string(&info.bcc).unwrap_or_else(|_| "[]".into()),
             date,
             size: i64::from(f.size.unwrap_or(0)),
             preview: info.preview,

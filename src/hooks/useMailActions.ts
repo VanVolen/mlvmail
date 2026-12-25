@@ -16,6 +16,7 @@ export function useMailActions() {
 
   const refresh = useCallback(() => {
     void qc.invalidateQueries({ queryKey: ["messages"] });
+    void qc.invalidateQueries({ queryKey: ["chats"] });
     void qc.invalidateQueries({ queryKey: ["folders"] });
     void qc.invalidateQueries({ queryKey: ["thread"] });
   }, [qc]);
@@ -27,7 +28,9 @@ export function useMailActions() {
       const ids = targets.map((m) => m.id);
       patchMessagesInCache(qc, ids, { [flag]: value });
       try {
-        await api.setFlag(ids, flag, value);
+        // The backend works on one account at a time.
+        for (const account of new Set(targets.map((m) => m.accountId)))
+          await api.setFlag(targets.filter((m) => m.accountId === account).map((m) => m.id), flag, value);
       } catch (e) {
         patchMessagesInCache(qc, ids, { [flag]: !value });
         if (!quiet) toast.error("Could not update the message on the server", errorMessage(e));

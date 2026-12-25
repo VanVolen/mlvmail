@@ -30,6 +30,7 @@ import { MenuButton, useContextMenu } from "@/components/common/Menu";
 import { confirmDialog } from "@/components/common/Dialog";
 import { searchInputRef } from "@/components/layout/TopBar";
 import { folderLabel, messageMenuItems, moveTargets } from "@/components/messages/messageMenus";
+import { ViewToggle } from "@/components/chat/ViewToggle";
 import { AdvancedSearch } from "./AdvancedSearch";
 import type { MessageSummary, SearchQuery } from "@/types";
 
@@ -330,6 +331,7 @@ export const MessageList = forwardRef<MessageListHandle>(function MessageList(_,
         <div className="flex items-center gap-1.5">
           <h2 className="min-w-0 flex-1 truncate font-display text-[22px] font-semibold tracking-tight">{title}</h2>
           {total > 0 && <span className="mr-1 text-sm tabular-nums text-muted">{total.toLocaleString()}</span>}
+          {!search && <ViewToggle />}
           <IconButton label="Check mail (F5)" onClick={() => void api.syncNow(view.kind === "folder" ? view.accountId : null, true)}>
             <RefreshCw size={17} className={cn(messages.isFetching && !search && "animate-spin")} />
           </IconButton>

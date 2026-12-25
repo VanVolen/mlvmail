@@ -19,7 +19,7 @@ import {
   FolderInput,
   MailOpen,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAccounts, useFolders, useMessageDetail, useSettings, useThread } from "@/hooks/useMail";
 import { useMailActions } from "@/hooks/useMailActions";
@@ -35,6 +35,7 @@ import { Dialog } from "@/components/common/Dialog";
 import { AttachmentList } from "@/components/attachments/AttachmentList";
 import { openDraft, openForward, openReply } from "@/components/composer/composeHelpers";
 import { EmailFrame } from "./EmailFrame";
+import { LinkedText } from "./LinkedText";
 import { handleEmailLink } from "./linkHandler";
 import { folderLabel, moveTargets } from "./messageMenus";
 import type { EmailAddress, MessageDetail, MessageSummary } from "@/types";
@@ -391,30 +392,10 @@ function RemoteContentBanner({ detail, onLoad }: { detail: MessageDetail; onLoad
   );
 }
 
-const URL_RE = /(https?:\/\/[^\s<>"')]+)/g;
-
 function PlainText({ text }: { text: string }) {
-  const { data: settings } = useSettings();
-  const parts = useMemo(() => text.split(URL_RE), [text]);
   return (
     <div className="selectable whitespace-pre-wrap break-words rounded-md bg-surface font-sans text-sm leading-relaxed">
-      {parts.map((part, i) =>
-        i % 2 === 1 ? (
-          <a
-            key={i}
-            href={part}
-            className="text-accent underline"
-            onClick={(e) => {
-              e.preventDefault();
-              void handleEmailLink(part, part, settings?.privacy.confirmExternalLinks ?? true);
-            }}
-          >
-            {part}
-          </a>
-        ) : (
-          <span key={i}>{part}</span>
-        ),
-      )}
+      <LinkedText text={text} />
     </div>
   );
 }

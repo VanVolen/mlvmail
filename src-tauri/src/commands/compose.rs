@@ -28,6 +28,8 @@ pub struct SendResult {
     /// saved | skipped | failed
     pub sent_copy: Option<String>,
     pub sent_copy_error: Option<String>,
+    /// Message-ID without brackets, to recognise the copy in Sent.
+    pub message_id: Option<String>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -103,6 +105,7 @@ pub async fn send_internal(state: &AppState, req: ComposeRequest, allow_queue: b
     let from = build::mailbox(Some(&account.display_name), &account.email)?;
     let attachments = resolve_attachments(state, &req.attachments).await?;
     let message_id = build::new_message_id(&account.email);
+    let bare_id = Some(message_id.trim_matches(|c| c == '<' || c == '>').to_string());
 
     let smtp_msg = build::build_message(&req, from.clone(), account.reply_to.as_deref(), &attachments, false, &message_id)?;
     let copy_msg = build::build_message(&req, from, account.reply_to.as_deref(), &attachments, true, &message_id)?;
@@ -122,12 +125,13 @@ pub async fn send_internal(state: &AppState, req: ComposeRequest, allow_queue: b
     let _ = state.app.emit("outbox-changed", ());
 
     if queue_offline {
-        return Ok(SendResult { outbox_id: id, status: status::QUEUED.into(), error: None, sent_copy: None, sent_copy_error: None });
+        return Ok(SendResult { outbox_id: id, status: status::QUEUED.into(), error: None, sent_copy: None, sent_copy_error: None, message_id: bare_id });
     }
 
     outbox::set_status(&state.db, &id, status::SENDING, None).await?;
     let mut result = deliver(state, &id, &account, &envelope, &raw, &copy_raw).await?;
 
+    result.message_id = bare_id;
     if result.status == status::ACCEPTED {
         for r in req.to.iter().chain(&req.cc).chain(&req.bcc) {
             let _ = contacts::record_recipient(&state.db, r.email.trim(), r.name.as_deref()).await;
@@ -161,7 +165,7 @@ async fn deliver(
     let transport = smtp::transport(account, password)?;
     let outcome = smtp::send_raw(&transport, envelope, raw).await;
 
-    let mut result = SendResult { outbox_id: id.to_string(), status: String::new(), error: None, sent_copy: None, sent_copy_error: None };
+    let mut result = SendResult { outbox_id: id.to_string(), status: String::new(), error: None, sent_copy: None, sent_copy_error: None, message_id: None };
     match outcome {
         SendOutcome::Accepted => {
             outbox::set_status(&state.db, id, status::ACCEPTED, None).await?;

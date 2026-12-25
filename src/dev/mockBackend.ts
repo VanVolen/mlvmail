@@ -103,6 +103,60 @@ const messages = Array.from({ length: 32 }).map((_, i) => {
   };
 });
 
+// ---------- chat view ----------
+const ME = "info@studiomlv.me";
+const addr = (i: number) => ({ name: senders[i]![0], email: senders[i]![1] });
+let nextId = 1000;
+const sentMail = (p: { to: number[]; cc?: number[]; bcc?: number[]; subject: string; text: string; ago: number }) => ({
+  ...messages[0]!,
+  id: nextId++,
+  folderId: 3,
+  messageId: `s${nextId}@example.com`,
+  subject: p.subject,
+  fromName: "Studio MLV",
+  fromEmail: ME,
+  toJson: JSON.stringify(p.to.map(addr)),
+  ccJson: JSON.stringify((p.cc ?? []).map(addr)),
+  bccJson: JSON.stringify((p.bcc ?? []).map(addr)),
+  date: now - p.ago,
+  preview: p.text,
+  seen: true,
+  flagged: false,
+  hasAttachments: false,
+  attachmentNames: "",
+});
+const sentMessages = [
+  sentMail({ to: [0, 1], cc: [4], bcc: [3], subject: "Vila Budva — coordination", text: "Hello both,\n\nplease align the slab openings before Friday. Model: https://example.com/vila-budva\n\nThanks!", ago: 1800 }),
+  sentMail({ to: [0], subject: "Re: Revised architectural drawings — Vila Budva", text: "Received, thank you. The window schedule is fine.", ago: 3600 }),
+  sentMail({ to: [3], subject: "Re: Kitchen layout question", text: "Of course, we will send two options.", ago: 9000 }),
+];
+// Marko also wrote to Ana, with us only in Cc.
+messages.push({
+  ...messages[0]!,
+  id: 900,
+  messageId: "cc1@example.com",
+  subject: "Vila Budva — coordination",
+  toJson: JSON.stringify([addr(1)]),
+  ccJson: JSON.stringify([{ name: "Studio MLV", email: ME }]),
+  date: now - 600,
+  preview: "Ana, can you confirm the opening at axis C? I need it today.",
+  seen: false,
+  hasAttachments: false,
+  attachmentNames: "",
+});
+// A long history, for paging.
+for (let i = 0; i < 130; i++)
+  messages.push({ ...messages[4]!, id: 2000 + i, messageId: `h${i}@example.com`, subject: `MEP notes ${Math.floor(i / 9)}`, preview: `History message ${i}. ${"Long text. ".repeat(i % 7)}`, date: now - 86400 * 20 - i * 20000, seen: true, hasAttachments: false, attachmentNames: "" });
+
+const chatPairs = () => [
+  ...messages.map((m) => ({ peer: m.fromEmail!, m: { ...m, bccJson: "[]" as string | null, outgoing: false } })),
+  ...sentMessages.flatMap((m) =>
+    [m.toJson, m.ccJson, m.bccJson].flatMap((l) => (JSON.parse(l) as { email: string }[]).map((a) => ({ peer: a.email, m: { ...m, outgoing: true } }))),
+  ),
+];
+const chatWith = (peer: string) => chatPairs().filter((p) => p.peer === peer).map((p) => p.m).sort((a, b) => b.date - a.date);
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
 const settings = {
   theme: "system",
   language: "en",
@@ -116,12 +170,12 @@ const settings = {
   notifications: { enabled: true, style: "popup", sound: true, soundChoice: "Mail", showPreview: true, inboxOnly: true, quietHours: { enabled: false, start: "20:00", end: "07:00" }, catchUpThreshold: 5, senderFilter: [] },
   sync: { pollIntervalSecs: 120, folderSyncIntervalSecs: 600, maxHeadersPerFolder: 5000, bodyCacheMaxMb: 25, offlineQueue: false },
   privacy: { remoteImages: "block", confirmExternalLinks: true, debugLogging: false, hideMailDetails: false },
-  layout: { sidebarWidth: 248, listWidth: 390, readingPane: "right", density: "comfortable" },
+  layout: { sidebarWidth: 248, listWidth: 390, readingPane: "right", density: "comfortable", mailView: "classic" },
   updateChannel: "stable",
 };
 
 function detail(id: number) {
-  const m = messages.find((x) => x.id === id) ?? messages[0]!;
+  const m = messages.find((x) => x.id === id) ?? sentMessages.find((x) => x.id === id) ?? messages[0]!;
   return {
     summary: m,
     parsed: {
@@ -167,6 +221,38 @@ const handlers: Record<string, (a: any) => unknown> = {
   },
   get_message: (a) => detail(a.id),
   get_thread: (a) => messages.filter((m) => m.threadId === messages.find((x) => x.id === a.id)?.threadId).slice(0, 3),
+  list_chats: ({ query: q }) => {
+    const peers = [...new Set(chatPairs().map((p) => p.peer))];
+    const items = peers
+      .map((peer) => {
+        const list = chatWith(peer);
+        return { peer, name: senders.find((s) => s[1] === peer)?.[0] ?? null, total: list.length, unread: list.filter((m) => !m.seen).length, lastOutgoing: list[0]!.outgoing, last: list[0]! };
+      })
+      .filter((c) => (!q.unread || c.unread) && `${c.name} ${c.peer}`.toLowerCase().includes(q.text.toLowerCase()))
+      .sort((a, b) => b.last.date - a.last.date);
+    return { items: items.slice(q.offset, q.offset + q.limit), hasMore: items.length > q.offset + q.limit };
+  },
+  list_chat_messages: (a) => {
+    const all = chatWith(a.peer);
+    return { items: all.slice(a.offset, a.offset + a.limit), hasMore: all.length > a.offset + a.limit };
+  },
+  unread_in_chat: (a) => chatWith(a.peer).filter((m) => !m.seen),
+  get_chat_body: async (a) => {
+    await wait(150);
+    const d = detail(a.id);
+    return { text: d.summary.preview + (a.id === 1 ? "\n\nBest regards" : ""), trimmed: a.id % 2 === 1, replyTo: a.id === 6 ? [{ name: null, email: "office@geobiro.me" }] : [], attachments: d.parsed.attachments };
+  },
+  set_message_flag: (a) => messages.filter((m) => a.ids.includes(m.id)).forEach((m) => Object.assign(m, { [a.flag]: a.value })),
+  send_message: async ({ request: r }) => {
+    (window as any).__sent = [...((window as any).__sent ?? []), r];
+    await wait(900);
+    if (/fail/.test(r.text)) return { outboxId: "o1", status: "failed", error: "Mailbox unavailable", sentCopy: null, sentCopyError: null, messageId: "x@y" };
+    const m = sentMail({ to: [], subject: r.subject, text: r.text.split("\n-- ")[0].trim(), ago: 0 });
+    Object.assign(m, { toJson: JSON.stringify(r.to), ccJson: JSON.stringify(r.cc), date: Math.floor(Date.now() / 1000) });
+    sentMessages.push(m);
+    return { outboxId: "o1", status: "accepted", error: null, sentCopy: "saved", sentCopyError: null, messageId: m.messageId };
+  },
+  retry_outbox: () => ({ outboxId: "o1", status: "failed", error: "Mailbox unavailable", sentCopy: null, sentCopyError: null, messageId: null }),
   get_settings: () => settings,
   update_settings: (a) => Object.assign(settings, a.settings),
   sync_status: () => [{ accountId: "acc-1", state: "connected", message: null, lastSync: now - 30, idle: true }],
@@ -223,7 +309,7 @@ export function installMockBackend() {
     unregisterCallback: () => undefined,
     invoke: async (cmd: string, args: any) => {
       const h = handlers[cmd];
-      if (h) return structuredClone(h(args ?? {}));
+      if (h) return structuredClone(await h(args ?? {}));
       if (cmd.startsWith("plugin:event|")) return cb;
       return null;
     },

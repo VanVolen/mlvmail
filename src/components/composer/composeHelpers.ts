@@ -4,7 +4,7 @@ import { useUi } from "@/stores/ui";
 import { escapeHtml, formatAddress, formatFullDate, prefixSubject } from "@/utils/format";
 import type { Account, ComposeRequest, EmailAddress, MessageDetail, Recipient, Signature } from "@/types";
 
-async function pickAccount(preferred?: string | null): Promise<Account | null> {
+export async function pickAccount(preferred?: string | null): Promise<Account | null> {
   const accounts = await api.listAccounts();
   if (!accounts.length) return null;
   const view = useUi.getState().view;
@@ -38,7 +38,10 @@ function bodyHtml(detail: MessageDetail): string {
 
 const toRecipient = (a: EmailAddress): Recipient => ({ name: a.name, email: a.email });
 
-function dedupe(list: Recipient[], exclude: string[]): Recipient[] {
+/** The text talks about an attachment (English / Montenegrin). */
+export const mentionsAttachment = (text: string) => /attach|prilo[gž]|priklju/i.test(text);
+
+export function dedupe(list: Recipient[], exclude: string[]): Recipient[] {
   const seen = new Set(exclude.map((e) => e.toLowerCase()));
   return list.filter((r) => {
     const k = r.email.toLowerCase();

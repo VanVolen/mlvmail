@@ -171,6 +171,23 @@ expunged, so the server keeps one copy.
 - Files dropped on the window are received natively by Rust and handed to the
   UI as opaque tokens (the renderer never supplies file paths for upload).
 
+## Chat view (`database/chats.rs`, `src/components/chat`)
+
+- `message_addresses` has one row per message and address (from/to/cc/bcc).
+  SQLite triggers fill it, so every way of caching a message is covered.
+- A message we sent belongs to the chat of every To/Cc/Bcc recipient; a message
+  we received belongs to its sender's chat. "We" is the address of the account
+  the message is stored in. Copies with the same Message-ID in one account are
+  shown once, preferring the Sent copy because only it keeps Bcc.
+- `messages.bcc_json` is NULL for mail cached before v2 of the schema; syncing
+  the Sent folder fills it in, at most 1000 messages per pass.
+- Bubble text comes from `get_chat_body` (plain text, `email/mime/chat.rs` drops
+  quoted history and signatures). It is loaded only for bubbles near the screen,
+  and mails over 1.5 MB only on request.
+- **Downgrading:** a build older than migration 0002 cannot open the upgraded
+  database; it sets it aside and rebuilds, losing local contacts, signatures and
+  settings.
+
 ## Known limitations (v1.0)
 
 - **Not yet verified against the production cPanel server.** All protocol code

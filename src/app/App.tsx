@@ -10,7 +10,7 @@ import { useTheme } from "@/hooks/useTheme";
 import { api, errorMessage } from "@/services/api";
 import { useCompose } from "@/stores/compose";
 import { useToasts, toast } from "@/stores/toast";
-import { useUi } from "@/stores/ui";
+import { cancelSearchWork, useUi } from "@/stores/ui";
 import { ConfirmHost } from "@/components/common/Dialog";
 import { ErrorBoundary } from "@/components/common/ErrorBoundary";
 import { Toaster } from "@/components/common/Feedback";
@@ -108,7 +108,11 @@ function Shell() {
         const ui = useUi.getState();
         if (ui.fullscreenMessage) ui.setFullscreen(false);
         else if (ui.checkedIds.size) ui.clearChecked();
-        else if (ui.search) ui.setSearch(null);
+        else if (ui.search) {
+          cancelSearchWork(ui.search);
+          ui.setSearchText("");
+          ui.setSearch(null);
+        } else if (ui.chatPeer != null && ui.selectedId != null) ui.select(null);
       },
       refresh: () => void api.syncNow(null, true),
     },

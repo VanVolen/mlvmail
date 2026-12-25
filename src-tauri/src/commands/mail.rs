@@ -5,6 +5,7 @@ use tauri::State;
 
 use crate::database::folders::{self, Folder};
 use crate::database::messages::{self, ListQuery, MessagePage, MessageSummary, SearchQuery};
+use crate::database::chats::{self, ChatMessagePage, ChatPage, ChatQuery};
 use crate::database::{accounts, misc};
 use crate::email::{actions, search};
 use crate::email::mime::{self, ParsedMessage};
@@ -76,6 +77,59 @@ pub async fn get_thread(state: S<'_>, id: i64) -> AppResult<Vec<MessageSummary>>
         Some(t) => messages::thread(&state.db, &m.account_id, t).await,
         None => Ok(vec![m]),
     }
+}
+
+#[tauri::command]
+pub async fn list_chats(state: S<'_>, query: ChatQuery) -> AppResult<ChatPage> {
+    chats::list(&state.db, &query).await
+}
+
+#[tauri::command]
+pub async fn list_chat_messages(
+    state: S<'_>,
+    peer: String,
+    account_id: Option<String>,
+    offset: i64,
+    limit: i64,
+) -> AppResult<ChatMessagePage> {
+    chats::messages_with(&state.db, &peer, account_id.as_deref(), offset, limit).await
+}
+
+#[tauri::command]
+pub async fn unread_in_chat(state: S<'_>, peer: String, account_id: Option<String>) -> AppResult<Vec<MessageSummary>> {
+    chats::unread_in(&state.db, &peer, account_id.as_deref()).await
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChatBody {
+    /// What the sender wrote, without quoted history or signature.
+    pub text: String,
+    /// Something was left out; the full mail shows it.
+    pub trimmed: bool,
+    /// Where replies should go, when different from the sender.
+    pub reply_to: Vec<mime::EmailAddress>,
+    pub attachments: Vec<mime::AttachmentInfo>,
+}
+
+/// Text of one message for a chat bubble. Never returns HTML.
+#[tauri::command]
+pub async fn get_chat_body(state: S<'_>, id: i64) -> AppResult<ChatBody> {
+    const MAX_CHARS: usize = 8000;
+    let summary = messages::get(&state.db, id).await?;
+    let raw = actions::fetch_raw(&state.sync, &summary, None, None).await?;
+    let parsed = tauri::async_runtime::spawn_blocking(move || mime::parse_full(&raw, false))
+        .await
+        .map_err(|e| AppError::Other(e.to_string()))?
+        .ok_or_else(|| AppError::Other("This message could not be read (malformed MIME)".into()))?;
+    let text = parsed.text.unwrap_or_else(|| parsed.html.as_deref().map(mime::html_to_text).unwrap_or_default());
+    let (mut text, mut trimmed) = mime::chat::visible_text(&text);
+    if let Some((cut, _)) = text.char_indices().nth(MAX_CHARS) {
+        text.truncate(cut);
+        text.push('…');
+        trimmed = true;
+    }
+    Ok(ChatBody { text, trimmed, reply_to: parsed.reply_to, attachments: parsed.attachments })
 }
 
 #[tauri::command]

@@ -1,6 +1,7 @@
 //! MIME parsing (mail-parser) and message construction (lettre).
 
 pub mod build;
+pub mod chat;
 pub mod sanitize;
 
 use std::collections::HashMap;
@@ -48,6 +49,7 @@ pub struct HeaderInfo {
     pub from: Option<EmailAddress>,
     pub to: Vec<EmailAddress>,
     pub cc: Vec<EmailAddress>,
+    pub bcc: Vec<EmailAddress>,
     pub date: Option<i64>,
     pub preview: String,
 }
@@ -71,6 +73,7 @@ pub fn parse_summary(header: &[u8], text: Option<&[u8]>) -> HeaderInfo {
             from: None,
             to: vec![],
             cc: vec![],
+            bcc: vec![],
             date: None,
             preview: String::new(),
         };
@@ -88,6 +91,7 @@ pub fn parse_summary(header: &[u8], text: Option<&[u8]>) -> HeaderInfo {
         from: addresses(msg.from()).into_iter().next(),
         to: addresses(msg.to()),
         cc: addresses(msg.cc()),
+        bcc: addresses(msg.bcc()),
         date: msg.date().map(|d| d.to_timestamp()),
         preview,
     }
